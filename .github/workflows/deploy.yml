@@ -1,0 +1,25 @@
+name: Deploy to Lightsail
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Deploy to Lightsail via SSH
+        uses: appleboy/ssh-action@v0.1.10
+        with:
+          host: YOUR_PUBLIC_IP
+          username: ubuntu
+          key: ${{ secrets.LIGHTSAIL_KEY }}
+          script: |
+            sudo rm -rf /var/www/html/*
+            sudo cp -r * /var/www/html/
+            sudo systemctl restart nginx
