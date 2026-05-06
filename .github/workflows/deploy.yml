@@ -1,4 +1,4 @@
-name: Deploy to Lightsail
+name: Deploy to AWS Lightsail
 
 on:
   push:
@@ -8,18 +8,21 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Code
         uses: actions/checkout@v3
 
-      - name: Deploy to Lightsail via SSH
-        uses: appleboy/ssh-action@v0.1.10
-        with:
-          host: YOUR_PUBLIC_IP
-          username: ubuntu
-          key: ${{ secrets.LIGHTSAIL_KEY }}
-          script: |
-            sudo rm -rf /var/www/html/*
-            sudo cp -r * /var/www/html/
-            sudo systemctl restart nginx
+      - name: Setup SSH Key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Upload Website to Lightsail
+        run: |
+          scp -i ~/.ssh/id_rsa index.html ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/tmp/index.html
+
+      - name: Move File to Nginx Web Root
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "sudo cp /tmp/index.html /var/www/html/index.html && sudo systemctl reload nginx"
